@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>瑞祥羽球社 RSBC｜Ruihsiang Badminton Club</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, Noto Sans TC, Bebas Neue & Oswald (復古美式運動字體) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600;800&family=Noto+Sans+TC:wght@300;400;500;700;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js & GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            rsbc: {
+              black: '#0B0B0D',
+              dark: '#141418',
+              card: '#1A1A20',
+              red: '#C82828',
+              redBright: '#E03535',
+              cream: '#F3EBD8',
+              creamMuted: '#C9BFA9',
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            display: ['"Bebas Neue"', '"Oswald"', '"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-black: #0B0B0D;
+      --brand-red: #C82828;
+      --brand-cream: #F3EBD8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--brand-cream);
+      overflow-x: hidden;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 復古膠片顆粒質感疊加層 (呼應 RSBC Logo 斑駁筆刷) */
+    .grunge-overlay {
+      background-image: radial-gradient(rgba(243, 235, 216, 0.06) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* 復古運動立體字陰影 */
+    .retro-text-shadow {
+      text-shadow: 3px 3px 0px #0B0B0D, 6px 6px 0px rgba(200, 40, 40, 0.45);
+    }
+
+    .retro-box-shadow {
+      box-shadow: 0 12px 35px -8px rgba(200, 40, 40, 0.35);
+    }
+
+    /* WebGL Canvas 滿版背景 */
+    #webgl-hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* 3D 透視一鏡到底舞台 */
+    .corridor-stage {
+      perspective: 1100px;
+      transform-style: preserve-3d;
+    }
+
+    .corridor-layer {
+      will-change: transform, opacity;
+      transform-style: preserve-3d;
+    }
+
+    /* 羽球場場地線條繪製動畫 */
+    .court-line {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+    }
+
+    /* 自訂捲動條 */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0B0D;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C82828;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rsbc-red selection:text-rsbc-cream">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-8 py-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between bg-rsbc-black/75 backdrop-blur-md border border-rsbc-cream/15 rounded-2xl px-4 sm:px-6 py-3 shadow-2xl">
+      <!-- 左側品牌標誌 -->
+      <a href="#hero" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-rsbc-red bg-rsbc-black flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+          <!-- 優先讀取 IMG_4849.PNG，若尚未放入同資料夾則自動無縫顯示復古 RSBC 徽章 -->
+          <img
+            src="IMG_4849.PNG"
+            alt="RSBC Logo"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full items-center justify-center bg-rsbc-black text-rsbc-red font-display text-lg tracking-wider">
+            RSBC
+          </div>
+        </div>
+        <div>
+          <div class="font-display text-xl sm:text-2xl tracking-wider text-rsbc-cream leading-none">
+            RSBC <span class="text-rsbc-red">BADMINTON</span>
+          </div>
+          <div class="text-[11px] text-rsbc-creamMuted tracking-widest">高雄市立瑞祥高中羽球社</div>
+        </div>
+      </a>
+
+      <!-- 中間導覽連結 (桌機版) -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-rsbc-cream/85">
+        <a href="#one-take-journey" class="hover:text-rsbc-red transition-colors">校園到球場</a>
+        <a href="#schedule-section" class="hover:text-rsbc-red transition-colors">開團時間</a>
+        <a href="#gallery-section" class="hover:text-rsbc-red transition-colors">社團紀錄</a>
+        <a href="#location-section" class="hover:text-rsbc-red transition-colors">場館地址</a>
+      </nav>
+
+      <!-- 右側社團參加按鈕 -->
+      <div class="flex items-center gap-3">
+        <button
+          onclick="openJoinModal()"
+          class="bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-xl transition-all duration-300 shadow-lg shadow-rsbc-red/30 hover:shadow-rsbc-red/50 active:scale-95 flex items-center gap-2 cursor-pointer"
+        >
+          <span>立即入社</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 第一屏：WebGL 閃亮流光 + 游標漣漪 Hero ==================== -->
+  <section id="hero" class="relative w-full min-h-screen flex items-center justify-center overflow-hidden bg-rsbc-black pt-20 pb-12 px-4">
+    <!-- Three.js Custom GLSL Shader 畫布 -->
+    <canvas id="webgl-hero-canvas"></canvas>
+
+    <!-- 復古暗角漸層保護文字對比度 -->
+    <div class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-rsbc-black/50 via-transparent to-rsbc-black"></div>
+
+    <!-- 中央品牌主視覺 -->
+    <div class="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center select-none">
+      <!-- 互動提示標籤 -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rsbc-cream/10 border border-rsbc-cream/20 backdrop-blur-md text-xs sm:text-sm text-rsbc-cream mb-6 animate-fade-in">
+        <span class="w-2 h-2 rounded-full bg-rsbc-red animate-ping"></span>
+        <span>移動游標或觸控螢幕，激起球場光波漣漪</span>
+      </div>
+
+      <!-- RSBC 復古圓形徽章主視覺 (支援 IMG_4849.PNG 替換 + 內建精緻 SVG 復古羽球徽章) -->
+      <div class="relative group mb-6">
+        <div class="absolute -inset-3 rounded-full bg-rsbc-red/30 blur-xl group-hover:bg-rsbc-red/50 transition-all duration-500"></div>
+        <div class="relative w-36 h-36 sm:w-44 sm:h-44 md:w-52 md:h-52 rounded-full border-4 border-rsbc-cream/90 bg-rsbc-black shadow-2xl overflow-hidden flex items-center justify-center">
+          <!-- 實際圖片檔 IMG_4849.PNG -->
+          <img
+            id="hero-logo-img"
+            src="IMG_4849.PNG"
+            alt="瑞祥羽球社 RSBC 社徽"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; document.getElementById('hero-logo-svg').style.display='block';"
+          />
+
+          <!-- 精緻向量復古徽章 (高度還原 RSBC 羽球與復古字體風格) -->
+          <svg id="hero-logo-svg" style="display:none;" viewBox="0 0 300 300" class="w-full h-full">
+            <defs>
+              <pattern id="dots" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.2" fill="#0B0B0D" />
+              </pattern>
+            </defs>
+            <!-- 深黑斑駁底色 -->
+            <circle cx="150" cy="150" r="148" fill="#0B0B0D" />
+            <!-- 顆粒質感點綴 -->
+            <g fill="#F3EBD8" opacity="0.14">
+              <circle cx="48" cy="85" r="1.8"/><circle cx="62" cy="120" r="1.5"/><circle cx="38" cy="165" r="2"/>
+              <circle cx="245" cy="95" r="1.7"/><circle cx="258" cy="145" r="2.1"/><circle cx="235" cy="205" r="1.5"/>
+              <circle cx="80" cy="230" r="1.8"/><circle cx="195" cy="245" r="1.6"/><circle cx="115" cy="52" r="1.5"/>
+            </g>
+            <!-- 羽球球頭 (磚紅 + 網點漸層 + 米白雙條紋) -->
+            <path d="M105,105 L105,78 C105,42 195,42 195,78 L195,105 Z" fill="#C82828" />
+            <path d="M105,78 C105,42 195,42 195,78 L195,84 L105,84 Z" fill="url(#dots)" opacity="0.65" />
+            <rect x="105" y="92" width="90" height="4" fill="#F3EBD8" />
+            <rect x="105" y="101" width="90" height="4" fill="#F3EBD8" />
+
+            <!-- RSBC 復古運動立體字 (構成羽球羽毛裙擺輪廓) -->
+            <g transform="translate(150, 198)" text-anchor="middle">
+              <!-- 米白立體陰影層 -->
+              <text x="3" y="4" font-family="'Bebas Neue', sans-serif" font-size="94" font-weight="900" letter-spacing="2" fill="#F3EBD8" transform="skewX(-7)">RSBC</text>
+              <!-- 磚紅主字體 -->
+              <text x="0" y="0" font-family="'Bebas Neue', sans-serif" font-size="94" font-weight="900" letter-spacing="2" fill="#C82828" transform="skewX(-7)">RSBC</text>
+            </g>
+
+            <!-- 底部 BADMINTON CLUB -->
+            <g transform="translate(150, 226)" text-anchor="middle">
+              <text x="1.5" y="1.5" font-family="'Oswald', sans-serif" font-size="18" font-weight="700" letter-spacing="3.5" fill="#F3EBD8">BADMINTON CLUB</text>
+              <text x="0" y="0" font-family="'Oswald', sans-serif" font-size="18" font-weight="700" letter-spacing="3.5" fill="#C82828">BADMINTON CLUB</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 主標題 -->
+      <h1 class="font-display text-5xl sm:text-7xl md:text-8xl tracking-wider uppercase text-rsbc-cream retro-text-shadow leading-none mb-3">
+        瑞祥羽球社 <span class="text-rsbc-red">RSBC</span>
+      </h1>
+      <p class="text-base sm:text-xl md:text-2xl font-medium text-rsbc-cream/90 tracking-wide max-w-2xl mb-8 px-2">
+        揮拍劃破寂靜，汗水點燃青春。<br class="sm:hidden" />從瑞祥校園出發，踏上屬於我們的熱血球場。
+      </p>
+
+      <!-- 行動呼籲按鈕群 -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto px-4">
+        <button
+          onclick="openJoinModal()"
+          class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream font-bold text-base sm:text-lg tracking-wider transition-all duration-300 retro-box-shadow hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>加入瑞祥羽球社</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+          </svg>
+        </button>
+
+        <a
+          href="#one-take-journey"
+          class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-rsbc-cream/10 hover:bg-rsbc-cream/20 border border-rsbc-cream/30 text-rsbc-cream font-semibold text-base sm:text-lg tracking-wider backdrop-blur-md transition-all duration-300 flex items-center justify-center gap-2"
+        >
+          <span>向下捲動進入球場</span>
+          <svg class="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 第二屏：一鏡到底捲動體驗 (從瑞祥校園走向活動中心羽球場) ==================== -->
+  <section id="one-take-journey" class="relative w-full h-[360vh] bg-rsbc-black">
+    <!-- 固定視窗 (Pinned Viewport) -->
+    <div id="journey-pin" class="sticky top-0 w-full h-screen overflow-hidden corridor-stage flex items-center justify-center bg-rsbc-black">
+      
+      <!-- 頂部進度指示條 -->
+      <div class="absolute top-24 left-1/2 -translate-x-1/2 z-40 w-64 sm:w-80">
+        <div class="flex justify-between text-[11px] font-bold tracking-widest text-rsbc-creamMuted mb-1.5 uppercase">
+          <span id="stage-label-1" class="text-rsbc-red">01. 瑞祥校門大道</span>
+          <span id="stage-label-2">02. 穿堂走廊</span>
+          <span id="stage-label-3">03. 活動中心球場</span>
+        </div>
+        <div class="w-full h-1.5 bg-rsbc-cream/15 rounded-full overflow-hidden">
+          <div id="journey-progress-bar" class="h-full bg-rsbc-red w-0 rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- 場景層 1：瑞祥校園樹蔭大道與校門 (最前層，隨捲動放大並穿過鏡頭) -->
+      <div id="scene-campus" class="corridor-layer absolute inset-0 flex items-center justify-center pointer-events-none">
+        <!-- 建築透視線條 SVG -->
+        <svg viewBox="0 0 1440 900" class="w-full h-full object-cover opacity-85" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="campusGlow" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="#C82828" stop-opacity="0.22" />
+              <stop offset="60%" stop-color="#141418" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#0B0B0D" stop-opacity="1" />
+            </radialGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#campusGlow)" />
+          
+          <!-- 校園大道透視地面線 -->
+          <g stroke="#F3EBD8" stroke-opacity="0.22" stroke-width="2" fill="none">
+            <line x1="0" y1="900" x2="580" y2="480" />
+            <line x1="1440" y1="900" x2="860" y2="480" />
+            <line x1="320" y1="900" x2="640" y2="480" />
+            <line x1="1120" y1="900" x2="800" y2="480" />
+            <!-- 校舍建築外框 -->
+            <rect x="460" y="210" width="520" height="270" rx="8" stroke="#F3EBD8" stroke-opacity="0.35" stroke-width="3" />
+            <rect x="520" y="260" width="400" height="220" rx="4" stroke="#C82828" stroke-opacity="0.6" stroke-width="2" />
+          </g>
+
+          <!-- 校門牌樓文字 -->
+          <g transform="translate(720, 185)" text-anchor="middle">
+            <rect x="-180" y="-32" width="360" height="46" rx="10" fill="#141418" stroke="#C82828" stroke-width="2.5" />
+            <text y="-2" fill="#F3EBD8" font-family="'Noto Sans TC', sans-serif" font-size="20" font-weight="800" letter-spacing="6">
+              高雄市立瑞祥高級中學
+            </text>
+          </g>
+        </svg>
+
+        <!-- 場景 1 敘事卡片 -->
+        <div class="absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 w-[90%] max-w-xl text-center bg-rsbc-black/80 backdrop-blur-md border border-rsbc-cream/20 rounded-2xl p-6 shadow-2xl">
+          <div class="text-xs font-bold tracking-widest text-rsbc-red uppercase mb-1">CHAPTER 01 · CAMPUS WALK</div>
+          <h2 class="font-display text-2xl sm:text-4xl text-rsbc-cream tracking-wide mb-2">下課鐘響，背起球袋出發</h2>
+          <p class="text-sm sm:text-base text-rsbc-creamMuted">
+            沿著班超路旁的林蔭大道走進瑞祥校園，每一次踏步都是為了站上場地的那一刻。
+          </p>
+        </div>
+      </div>
+
+      <!-- 場景層 2：通往活動中心的紅磚光影走廊 (中層，推鏡穿越) -->
+      <div id="scene-corridor" class="corridor-layer absolute inset-0 flex items-center justify-center opacity-0 scale-50 pointer-events-none">
+        <svg viewBox="0 0 1440 900" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+          <rect width="1440" height="900" fill="#0B0B0D" />
+          <!-- 走廊立體框線層層推進 -->
+          <g stroke="#C82828" fill="none">
+            <rect x="140" y="90" width="1160" height="720" stroke-width="3" stroke-opacity="0.35" />
+            <rect x="290" y="180" width="860" height="540" stroke-width="3" stroke-opacity="0.55" />
+            <rect x="440" y="270" width="560" height="360" stroke-width="3" stroke-opacity="0.75" />
+            <rect x="570" y="345" width="300" height="210" stroke-width="4" stroke-opacity="0.95" fill="#C82828" fill-opacity="0.08" />
+            <!-- 透視連接線 -->
+            <line x1="0" y1="0" x2="570" y2="345" stroke-opacity="0.4" stroke-width="2" />
+            <line x1="1440" y1="0" x2="870" y2="345" stroke-opacity="0.4" stroke-width="2" />
+            <line x1="0" y1="900" x2="570" y2="555" stroke-opacity="0.4" stroke-width="2" />
+            <line x1="1440" y1="900" x2="870" y2="555" stroke-opacity="0.4" stroke-width="2" />
+          </g>
+          <!-- 活動中心大門指標 -->
+          <g transform="translate(720, 315)" text-anchor="middle">
+            <rect x="-140" y="-24" width="280" height="38" rx="8" fill="#C82828" />
+            <text y="2" fill="#F3EBD8" font-family="'Noto Sans TC', sans-serif" font-size="17" font-weight="900" letter-spacing="4">
+              活動中心 · 羽球場入口
+            </text>
+          </g>
+        </svg>
+
+        <!-- 場景 2 敘事卡片 -->
+        <div class="absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 w-[90%] max-w-xl text-center bg-rsbc-black/85 backdrop-blur-md border border-rsbc-red/40 rounded-2xl p-6 shadow-2xl">
+          <div class="text-xs font-bold tracking-widest text-rsbc-red uppercase mb-1">CHAPTER 02 · THE TUNNEL</div>
+          <h2 class="font-display text-2xl sm:text-4xl text-rsbc-cream tracking-wide mb-2">推開活動中心厚重雙門</h2>
+          <p class="text-sm sm:text-base text-rsbc-creamMuted">
+            耳邊傳來清脆的擊球聲與球鞋摩擦木地板的節奏——這裡是我們的主場。
+          </p>
+        </div>
+      </div>
+
+      <!-- 場景層 3：瑞祥活動中心標準羽球場 (最終抵達，場地標線動態繪製) -->
+      <div id="scene-court" class="corridor-layer absolute inset-0 flex items-center justify-center opacity-0 scale-75 pointer-events-none">
+        <div class="relative w-full h-full flex items-center justify-center bg-gradient-to-b from-[#0B0B0D] via-[#131815] to-[#0B0B0D]">
+          <!-- 標準羽球場 3D 透視圖與發光球網 -->
+          <svg viewBox="0 0 1200 760" class="w-[95%] max-w-5xl h-auto drop-shadow-[0_0_35px_rgba(200,40,40,0.25)]">
+            <!-- 球場深綠地墊底色 -->
+            <polygon points="240,220 960,220 1120,660 80,660" fill="#132A21" stroke="#F3EBD8" stroke-width="4" />
+            
+            <!-- 羽球場動態繪製白線 -->
+            <g stroke="#F3EBD8" stroke-width="3.5" fill="none" stroke-linecap="round">
+              <!-- 外框邊線 -->
+              <polygon class="court-line" points="240,220 960,220 1120,660 80,660" />
+              <!-- 單打邊線 -->
+              <line class="court-line" x1="295" y1="220" x2="165" y2="660" />
+              <line class="court-line" x1="905" y1="220" x2="1035" y2="660" />
+              <!-- 前發球線 -->
+              <line class="court-line" x1="185" y1="370" x2="1015" y2="370" />
+              <line class="court-line" x1="145" y1="485" x2="1055" y2="485" />
+              <!-- 後發球線 (雙打) -->
+              <line class="court-line" x1="220" y1="270" x2="980" y2="270" />
+              <line class="court-line" x1="100" y1="600" x2="1100" y2="600" />
+              <!-- 中線 -->
+              <line class="court-line" x1="600" y1="220" x2="600" y2="370" />
+              <line class="court-line" x1="600" y1="485" x2="600" y2="660" />
+            </g>
+
+            <!-- 中央立體球網 (磚紅頂帶) -->
+            <g>
+              <line x1="150" y1="355" x2="150" y2="430" stroke="#C9BFA9" stroke-width="6" />
+              <line x1="1050" y1="355" x2="1050" y2="430" stroke="#C9BFA9" stroke-width="6" />
+              <rect x="150" y="362" width="900" height="44" fill="#F3EBD8" fill-opacity="0.16" stroke="#F3EBD8" stroke-width="1.5" stroke-dasharray="6 6" />
+              <line x1="150" y1="362" x2="1050" y2="362" stroke="#C82828" stroke-width="6" />
+            </g>
+
+            <!-- 飛躍羽球軌跡動畫 -->
+            <path d="M 350,540 Q 600,140 860,310" fill="none" stroke="#C82828" stroke-width="3" stroke-dasharray="10 8" opacity="0.85" />
+            <circle cx="860" cy="310" r="9" fill="#F3EBD8" stroke="#C82828" stroke-width="3" />
+          </svg>
+
+          <!-- 場景 3 抵達終點卡片 -->
+          <div class="absolute bottom-12 sm:bottom-16 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl text-center bg-rsbc-black/90 backdrop-blur-xl border-2 border-rsbc-red rounded-2xl p-6 sm:p-8 shadow-2xl pointer-events-auto">
+            <div class="inline-block px-3 py-1 rounded-full bg-rsbc-red/20 text-rsbc-red text-xs font-bold tracking-widest uppercase mb-2">
+              WELCOME TO THE COURT · 瑞祥活動中心
+            </div>
+            <h2 class="font-display text-3xl sm:text-5xl text-rsbc-cream tracking-wide mb-2">
+              場地已就緒，就差你一個
+            </h2>
+            <p class="text-sm sm:text-base text-rsbc-creamMuted mb-5">
+              無論你是零基礎新手，還是渴望高強度對抗的系隊戰將，瑞祥羽球社為你保留最熱血的一席。
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <a href="#schedule-section" class="px-5 py-2.5 rounded-xl bg-rsbc-cream text-rsbc-black font-bold text-sm hover:bg-white transition-colors">
+                查看本週開團時間
+              </a>
+              <button onclick="openJoinModal()" class="px-5 py-2.5 rounded-xl bg-rsbc-red text-rsbc-cream font-bold text-sm hover:bg-rsbc-redBright transition-colors cursor-pointer">
+                領取電子社員證
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 第三屏：開團時間表 (可切換篩選) ==================== -->
+  <section id="schedule-section" class="relative py-24 px-4 sm:px-8 bg-rsbc-dark grunge-overlay border-t border-rsbc-cream/10">
+    <div class="max-w-6xl mx-auto">
+      <!-- 區塊標題與篩選器 -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div>
+          <div class="text-rsbc-red font-bold tracking-widest text-xs sm:text-sm uppercase mb-2">TRAINING & OPEN PLAY SCHEDULE</div>
+          <h2 class="font-display text-4xl sm:text-6xl text-rsbc-cream tracking-wide">社團開團時間表</h2>
+        </div>
+
+        <!-- 互動篩選按鈕 -->
+        <div class="inline-flex p-1.5 rounded-2xl bg-rsbc-black border border-rsbc-cream/15 self-start md:self-auto">
+          <button onclick="filterSchedule('all')" data-filter="all" class="schedule-tab active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rsbc-red text-rsbc-cream transition-all cursor-pointer">
+            全部時段
+          </button>
+          <button onclick="filterSchedule('weekday')" data-filter="weekday" class="schedule-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-rsbc-creamMuted hover:text-rsbc-cream transition-all cursor-pointer">
+            平日社課
+          </button>
+          <button onclick="filterSchedule('weekend')" data-filter="weekend" class="schedule-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-rsbc-creamMuted hover:text-rsbc-cream transition-all cursor-pointer">
+            假日校友團練
+          </button>
+        </div>
+      </div>
+
+      <!-- 時段卡片網格 -->
+      <div id="schedule-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- 卡片 1：週二社課 -->
+        <div data-type="weekday" class="schedule-card bg-rsbc-card border border-rsbc-cream/15 hover:border-rsbc-red/70 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-lg bg-rsbc-red/20 text-rsbc-red font-bold text-xs tracking-wider">每週二 · 社課練習</span>
+              <span class="text-xs text-rsbc-creamMuted font-mono">3 面場地</span>
+            </div>
+            <h3 class="font-display text-3xl text-rsbc-cream tracking-wide mb-1">17:30 – 19:30</h3>
+            <p class="text-sm font-semibold text-rsbc-cream/90 mb-3">基礎步法與多球特訓</p>
+            <p class="text-xs sm:text-sm text-rsbc-creamMuted leading-relaxed mb-6">
+              適合所有社員參加！由學長姐帶領熱身、米字步訓練、高遠球與網前小球手感建立。
+            </p>
+          </div>
+          <div class="pt-4 border-t border-rsbc-cream/10 flex items-center justify-between">
+            <span class="text-xs text-rsbc-creamMuted">程度：新手友善 / 社員優先</span>
+            <button onclick="openJoinModal('週二 17:30 社課練習')" class="text-xs font-bold text-rsbc-red group-hover:translate-x-1 transition-transform cursor-pointer">
+              預約此時段 →
+            </button>
+          </div>
+        </div>
+
+        <!-- 卡片 2：週五實戰 -->
+        <div data-type="weekday" class="schedule-card bg-rsbc-card border border-rsbc-cream/15 hover:border-rsbc-red/70 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-lg bg-rsbc-red/20 text-rsbc-red font-bold text-xs tracking-wider">每週五 · 雙打對抗</span>
+              <span class="text-xs text-rsbc-creamMuted font-mono">4 面場地</span>
+            </div>
+            <h3 class="font-display text-3xl text-rsbc-cream tracking-wide mb-1">17:30 – 20:30</h3>
+            <p class="text-sm font-semibold text-rsbc-cream/90 mb-3">積分循環賽 & 戰術演練</p>
+            <p class="text-xs sm:text-sm text-rsbc-creamMuted leading-relaxed mb-6">
+              自由配對雙打輪轉、殺球防守反擊練習，迎接校際盃賽的最佳實戰舞台。
+            </p>
+          </div>
+          <div class="pt-4 border-t border-rsbc-cream/10 flex items-center justify-between">
+            <span class="text-xs text-rsbc-creamMuted">程度：初階～中階對抗</span>
+            <button onclick="openJoinModal('週五 17:30 雙打對抗')" class="text-xs font-bold text-rsbc-red group-hover:translate-x-1 transition-transform cursor-pointer">
+              預約此時段 →
+            </button>
+          </div>
+        </div>
+
+        <!-- 卡片 3：週六校友與球友開放團 -->
+        <div data-type="weekend" class="schedule-card bg-rsbc-card border border-rsbc-cream/15 hover:border-rsbc-red/70 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-lg bg-rsbc-cream/15 text-rsbc-cream font-bold text-xs tracking-wider">每週六 · 校友/臨打團</span>
+              <span class="text-xs text-rsbc-creamMuted font-mono">4 面場地</span>
+            </div>
+            <h3 class="font-display text-3xl text-rsbc-cream tracking-wide mb-1">14:00 – 17:00</h3>
+            <p class="text-sm font-semibold text-rsbc-cream/90 mb-3">RSBC 週末熱血暢打團</p>
+            <p class="text-xs sm:text-sm text-rsbc-creamMuted leading-relaxed mb-6">
+              歡迎瑞祥畢業校友返校切磋與校外球友報名臨打，使用比賽級鵝毛球，暢打三小時！
+            </p>
+          </div>
+          <div class="pt-4 border-t border-rsbc-cream/10 flex items-center justify-between">
+            <span class="text-xs text-rsbc-creamMuted">程度：系隊 / 校友 / 球友</span>
+            <button onclick="openJoinModal('週六 14:00 週末暢打團')" class="text-xs font-bold text-rsbc-red group-hover:translate-x-1 transition-transform cursor-pointer">
+              預約此時段 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 第四屏：社團照片牆 / 記憶相簿 (含照片替換指引與預設視覺) ==================== -->
+  <section id="gallery-section" class="relative py-24 px-4 sm:px-8 bg-rsbc-black border-t border-rsbc-cream/10">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+        <div>
+          <div class="text-rsbc-red font-bold tracking-widest text-xs sm:text-sm uppercase mb-2">RSBC ARCHIVE & MOMENTS</div>
+          <h2 class="font-display text-4xl sm:text-6xl text-rsbc-cream tracking-wide">社團熱血紀錄</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-rsbc-creamMuted max-w-md">
+          紀錄每一次魚躍救球、每一場團隊勝利。點擊相片可預覽大圖，亦可直接替換為社團實拍照片。
+        </p>
+      </div>
+
+      <!-- 4 張精選照片卡片 (支援真實照片檔案替換 + 高質感 SVG/Placeholder Fallback) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- 照片 1：RSBC 社徽與精神象徵 -->
+        <div onclick="openLightbox('RSBC 復古運動精神', '深黑、磚紅與奶油白，象徵瑞祥羽球社沉穩而炙熱的球場魂。')" class="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-rsbc-card border border-rsbc-cream/15 cursor-pointer">
+          <img
+            src="IMG_4849.PNG"
+            alt="RSBC 社徽"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            onerror="this.src='https://placehold.co/600x750/0B0B0D/C82828?text=RSBC+BADMINTON+CLUB'"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-rsbc-black via-rsbc-black/20 to-transparent opacity-90"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <span class="text-[11px] font-bold text-rsbc-red uppercase tracking-widest">IDENTITY</span>
+            <h3 class="font-bold text-base text-rsbc-cream">RSBC 復古社徽精神</h3>
+          </div>
+        </div>
+
+        <!-- 照片 2：平日社課揮拍訓練 (可替換為 photo_training.jpg) -->
+        <div onclick="openLightbox('活動中心平日社課', '下課後的瑞祥活動中心，燈火通明，每一次揮拍都在累積實力。')" class="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-rsbc-card border border-rsbc-cream/15 cursor-pointer">
+          <img
+            src="photo_training.jpg"
+            alt="平日社課訓練"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            onerror="this.src='https://placehold.co/600x750/141418/F3EBD8?text=TRAINING+SESSION%0A(%E6%9B%BF%E6%8F%9B%E7%82%BA+photo_training.jpg)'"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-rsbc-black via-rsbc-black/20 to-transparent opacity-90"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <span class="text-[11px] font-bold text-rsbc-red uppercase tracking-widest">DAILY DRILLS</span>
+            <h3 class="font-bold text-base text-rsbc-cream">活動中心平日社課</h3>
+          </div>
+        </div>
+
+        <!-- 照片 3：校際盃賽出征 (可替換為 photo_tournament.jpg) -->
+        <div onclick="openLightbox('高雄市校際羽球聯賽', '身披瑞祥戰袍站上賽場，隊友在場邊的吶喊是最強後盾。')" class="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-rsbc-card border border-rsbc-cream/15 cursor-pointer">
+          <img
+            src="photo_tournament.jpg"
+            alt="校際盃賽"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            onerror="this.src='https://placehold.co/600x750/1C1214/C82828?text=TOURNAMENT+DAY%0A(%E6%9B%BF%E6%8F%9B%E7%82%BA+photo_tournament.jpg)'"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-rsbc-black via-rsbc-black/20 to-transparent opacity-90"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <span class="text-[11px] font-bold text-rsbc-red uppercase tracking-widest">CHAMPIONSHIP</span>
+            <h3 class="font-bold text-base text-rsbc-cream">高雄市校際盃賽</h3>
+          </div>
+        </div>
+
+        <!-- 照片 4：校友大團圓 (可替換為 photo_alumni.jpg) -->
+        <div onclick="openLightbox('瑞祥羽球社校友傳承賽', '畢業不散場！每年寒暑假校友回娘家，世代同場競技。')" class="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-rsbc-card border border-rsbc-cream/15 cursor-pointer">
+          <img
+            src="photo_alumni.jpg"
+            alt="校友大團圓"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            onerror="this.src='https://placehold.co/600x750/141816/F3EBD8?text=RSBC+ALUMNI+CUP%0A(%E6%9B%BF%E6%8F%9B%E7%82%BA+photo_alumni.jpg)'"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-rsbc-black via-rsbc-black/20 to-transparent opacity-90"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <span class="text-[11px] font-bold text-rsbc-red uppercase tracking-widest">LEGACY</span>
+            <h3 class="font-bold text-base text-rsbc-cream">校友回娘家傳承賽</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 第五屏：場館地址與交通導航 ==================== -->
+  <section id="location-section" class="relative py-24 px-4 sm:px-8 bg-rsbc-dark grunge-overlay border-t border-rsbc-cream/10">
+    <div class="max-w-6xl mx-auto">
+      <div class="bg-rsbc-black border border-rsbc-cream/15 rounded-3xl p-6 sm:p-12 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        
+        <!-- 左側地址資訊 -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rsbc-red/20 text-rsbc-red text-xs font-bold tracking-widest uppercase">
+            HOME COURT LOCATION
+          </div>
+          <h2 class="font-display text-4xl sm:text-5xl text-rsbc-cream tracking-wide leading-tight">
+            高雄市立瑞祥高級中學<br />
+            <span class="text-rsbc-red">活動中心 羽球場</span>
+          </h2>
+
+          <div class="space-y-3 text-rsbc-cream/90">
+            <div class="flex items-start gap-3">
+              <svg class="w-6 h-6 text-rsbc-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <div>
+                <div class="font-bold text-lg" id="club-address-text">806 高雄市前鎮區班超路 63 號</div>
+                <div class="text-sm text-rsbc-creamMuted">鄰近高雄輕軌 C1 籬仔內站 / 捷運凱旋站，校門口進入後直行至活動中心。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一鍵複製地址與 Google Maps 導航 -->
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              onclick="copyClubAddress()"
+              class="px-6 py-3.5 rounded-xl bg-rsbc-cream/10 hover:bg-rsbc-cream/20 border border-rsbc-cream/25 text-rsbc-cream font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-rsbc-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="copy-btn-label">一鍵複製場館地址</span>
+            </button>
+
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=高雄市立瑞祥高級中學+高雄市前鎮區班超路63號"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-6 py-3.5 rounded-xl bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream font-bold text-sm transition-all shadow-lg shadow-rsbc-red/30 flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+              <span>開啟 Google Maps 導航</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 右側風格化校園地圖卡 -->
+        <div class="lg:col-span-5">
+          <div class="relative rounded-2xl overflow-hidden border border-rsbc-cream/20 bg-rsbc-card p-6 aspect-square sm:aspect-video lg:aspect-square flex flex-col justify-between">
+            <!-- 風格化街道網格 SVG -->
+            <svg viewBox="0 0 400 400" class="absolute inset-0 w-full h-full opacity-45">
+              <rect width="400" height="400" fill="#141418" />
+              <!-- 街道線條 -->
+              <path d="M 0,120 L 400,160 M 0,280 L 400,310 M 130,0 L 110,400 M 290,0 L 270,400" stroke="#F3EBD8" stroke-width="6" stroke-opacity="0.25" />
+              <!-- 班超路標示 -->
+              <text x="180" y="132" fill="#C9BFA9" font-size="12" font-weight="bold" transform="rotate(6 180,132)">班超路 Banchao Rd.</text>
+              <text x="45" y="272" fill="#C9BFA9" font-size="12" font-weight="bold" transform="rotate(4 45,272)">凱旋四路 Kaisyuan 4th Rd.</text>
+              <!-- 瑞祥高中校區區塊 -->
+              <rect x="145" y="155" width="120" height="110" rx="12" fill="#C82828" fill-opacity="0.25" stroke="#C82828" stroke-width="2.5" />
+            </svg>
+
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="px-3 py-1 rounded-lg bg-rsbc-black/80 border border-rsbc-cream/15 text-xs font-mono text-rsbc-cream">
+                22.5936° N, 120.3218° E
+              </span>
+              <span class="w-3 h-3 rounded-full bg-rsbc-red animate-ping"></span>
+            </div>
+
+            <div class="relative z-10 my-auto text-center">
+              <div class="inline-flex flex-col items-center bg-rsbc-black/90 border-2 border-rsbc-red rounded-2xl px-5 py-4 shadow-xl">
+                <span class="font-display text-2xl text-rsbc-red tracking-wider">RSBC COURT</span>
+                <span class="text-xs font-bold text-rsbc-cream">瑞祥高中活動中心</span>
+              </div>
+            </div>
+
+            <div class="relative z-10 bg-rsbc-black/80 backdrop-blur-sm rounded-xl p-3 border border-rsbc-cream/10 text-xs text-rsbc-creamMuted flex justify-between">
+              <span>木質地板 · 4 面標準雙打場</span>
+              <span class="text-rsbc-cream font-bold">校內停車便利</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 底部頁尾與社團參加總結 ==================== -->
+  <footer class="bg-rsbc-black border-t border-rsbc-cream/15 py-16 px-4 sm:px-8">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+      <div class="text-center md:text-left">
+        <div class="font-display text-3xl text-rsbc-cream tracking-wider mb-1">
+          RSBC <span class="text-rsbc-red">BADMINTON CLUB</span>
+        </div>
+        <p class="text-sm text-rsbc-creamMuted">
+          高雄市立瑞祥高級中學羽球社 · 高雄市前鎮區班超路 63 號
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <button
+          onclick="openJoinModal()"
+          class="px-8 py-4 rounded-2xl bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream font-bold text-base tracking-wider transition-all shadow-lg shadow-rsbc-red/30 cursor-pointer"
+        >
+          立即報名加入瑞祥羽球社
+        </button>
+      </div>
+    </div>
+    <div class="max-w-6xl mx-auto mt-10 pt-6 border-t border-rsbc-cream/10 text-center text-xs text-rsbc-creamMuted/70">
+      © 2026 Ruihsiang Badminton Club (RSBC). All Rights Reserved.
+    </div>
+  </footer>
+
+  <!-- ==================== 互動彈窗 1：線上報名 & 專屬電子社員證生成器 ==================== -->
+  <div id="join-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-rsbc-black/85 backdrop-blur-md">
+    <div class="relative w-full max-w-lg bg-rsbc-card border-2 border-rsbc-cream/20 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-y-auto max-h-[92vh]">
+      <!-- 關閉按鈕 -->
+      <button onclick="closeJoinModal()" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-rsbc-cream/10 hover:bg-rsbc-red text-rsbc-cream flex items-center justify-center transition-colors cursor-pointer">
+        ✕
+      </button>
+
+      <!-- 表單視圖 -->
+      <div id="join-form-view">
+        <div class="text-xs font-bold tracking-widest text-rsbc-red uppercase mb-1">JOIN RSBC BADMINTON</div>
+        <h3 class="font-display text-3xl sm:text-4xl text-rsbc-cream tracking-wide mb-2">申請加入瑞祥羽球社</h3>
+        <p class="text-xs sm:text-sm text-rsbc-creamMuted mb-6">
+          填寫資料即可預約體驗社課，並即時生成你的專屬 RSBC 電子社員證！
+        </p>
+
+        <form id="rsbc-join-form" onsubmit="handleJoinSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-rsbc-cream uppercase tracking-wider mb-1.5">姓名 / 球場暱稱 *</label>
+            <input
+              type="text"
+              id="member-name"
+              required
+              placeholder="例如：陳小祥 / Victor"
+              class="w-full px-4 py-3 rounded-xl bg-rsbc-black border border-rsbc-cream/20 text-rsbc-cream placeholder-rsbc-creamMuted/50 focus:outline-none focus:border-rsbc-red"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-rsbc-cream uppercase tracking-wider mb-1.5">年級 / 身分 *</label>
+              <select
+                id="member-role"
+                class="w-full px-4 py-3 rounded-xl bg-rsbc-black border border-rsbc-cream/20 text-rsbc-cream focus:outline-none focus:border-rsbc-red"
+              >
+                <option value="瑞祥高中部 · 高一新生">瑞祥高中部 · 高一新生</option>
+                <option value="瑞祥高中部 · 高二社員">瑞祥高中部 · 高二社員</option>
+                <option value="瑞祥國中部 · 社員">瑞祥國中部 · 社員</option>
+                <option value="瑞祥畢業校友">瑞祥畢業校友</option>
+                <option value="週末臨打球友">週末臨打球友</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-rsbc-cream uppercase tracking-wider mb-1.5">羽球程度 *</label>
+              <select
+                id="member-level"
+                class="w-full px-4 py-3 rounded-xl bg-rsbc-black border border-rsbc-cream/20 text-rsbc-cream focus:outline-none focus:border-rsbc-red"
+              >
+                <option value="新手入門 (剛接觸羽球)">新手入門 (剛接觸羽球)</option>
+                <option value="初階基礎 (會發球與對拉)">初階基礎 (會發球與對拉)</option>
+                <option value="中階系隊 (熟悉雙打輪轉)">中階系隊 (熟悉雙打輪轉)</option>
+                <option value="高階校隊 (具備賽事經驗)">高階校隊 (具備賽事經驗)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-rsbc-cream uppercase tracking-wider mb-1.5">希望參加的開團時段</label>
+            <input
+              type="text"
+              id="member-session"
+              value="週二 17:30 社課練習"
+              class="w-full px-4 py-3 rounded-xl bg-rsbc-black border border-rsbc-cream/20 text-rsbc-cream focus:outline-none focus:border-rsbc-red"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-4 mt-2 rounded-xl bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream font-bold text-base tracking-wider transition-all shadow-lg shadow-rsbc-red/30 cursor-pointer"
+          >
+            確認報名並生成電子社員證
+          </button>
+        </form>
+      </div>
+
+      <!-- 成功後顯示專屬電子社員證 -->
+      <div id="join-card-view" class="hidden text-center">
+        <div class="inline-block px-3 py-1 rounded-full bg-green-500/20 text-green-400 text-xs font-bold mb-3">
+          ✓ 報名資料已建立！歡迎加入 RSBC
+        </div>
+        <h3 class="font-display text-3xl text-rsbc-cream tracking-wide mb-4">你的專屬電子社員證</h3>
+
+        <!-- 復古美式運動風電子社員證 -->
+        <div class="relative mx-auto max-w-sm rounded-2xl bg-rsbc-black border-2 border-rsbc-red p-6 text-left shadow-2xl overflow-hidden mb-6">
+          <div class="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-rsbc-red/15 pointer-events-none"></div>
+          <div class="flex items-center justify-between border-b border-rsbc-cream/15 pb-4 mb-4">
+            <div>
+              <div class="font-display text-2xl text-rsbc-red tracking-wider leading-none">RSBC MEMBER PASS</div>
+              <div class="text-[11px] text-rsbc-creamMuted">高雄市立瑞祥高中羽球社</div>
+            </div>
+            <div class="font-mono text-xs text-rsbc-cream bg-rsbc-red/20 border border-rsbc-red/40 px-2.5 py-1 rounded-md" id="card-id-no">
+              #RSBC-2026
+            </div>
+          </div>
+
+          <div class="space-y-2.5 mb-4">
+            <div>
+              <div class="text-[10px] text-rsbc-creamMuted uppercase tracking-widest">PLAYER NAME</div>
+              <div class="text-xl font-black text-rsbc-cream" id="card-display-name">陳小祥</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="text-[10px] text-rsbc-creamMuted uppercase tracking-widest">DIVISION</div>
+                <div class="text-xs font-bold text-rsbc-cream" id="card-display-role">高一新生</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-rsbc-creamMuted uppercase tracking-widest">SKILL LEVEL</div>
+                <div class="text-xs font-bold text-rsbc-red" id="card-display-level">新手入門</div>
+              </div>
+            </div>
+            <div>
+              <div class="text-[10px] text-rsbc-creamMuted uppercase tracking-widest">RESERVED SESSION</div>
+              <div class="text-xs font-semibold text-rsbc-cream/90" id="card-display-session">週二 17:30 社課練習</div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-dashed border-rsbc-cream/20 flex items-center justify-between text-[11px] text-rsbc-creamMuted">
+            <span>場館：瑞祥活動中心羽球場</span>
+            <span class="text-rsbc-cream font-bold">VALID 2026</span>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button onclick="resetJoinModal()" class="flex-1 py-3 rounded-xl bg-rsbc-cream/10 hover:bg-rsbc-cream/20 text-rsbc-cream text-sm font-bold cursor-pointer">
+            修改資料
+          </button>
+          <button onclick="closeJoinModal()" class="flex-1 py-3 rounded-xl bg-rsbc-red hover:bg-rsbc-redBright text-rsbc-cream text-sm font-bold cursor-pointer">
+            完成並返回網站
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 互動彈窗 2：照片燈箱預覽 ==================== -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-rsbc-black/90 backdrop-blur-md">
+    <div onclick="event.stopPropagation()" class="relative max-w-lg w-full bg-rsbc-card border border-rsbc-cream/20 rounded-3xl p-6 text-center shadow-2xl">
+      <button onclick="closeLightbox()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-rsbc-cream/10 hover:bg-rsbc-red text-rsbc-cream flex items-center justify-center cursor-pointer">✕</button>
+      <div class="text-xs font-bold text-rsbc-red tracking-widest uppercase mb-1">RSBC GALLERY ARCHIVE</div>
+      <h3 id="lightbox-title" class="font-display text-3xl text-rsbc-cream tracking-wide mb-3">照片標題</h3>
+      <p id="lightbox-desc" class="text-sm text-rsbc-creamMuted leading-relaxed mb-4">照片說明內容</p>
+      <div class="p-3 rounded-xl bg-rsbc-black/70 border border-rsbc-cream/10 text-xs text-rsbc-creamMuted">
+        提示：將社團實拍照片命名為對應檔名並放在與此 HTML 同目錄下，即可自動替換展示。
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂 Toast 訊息提示框 (不使用 alert) -->
+  <div id="toast-box" class="fixed bottom-6 right-6 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-rsbc-cream text-rsbc-black font-bold text-sm px-5 py-3.5 rounded-2xl shadow-2xl border-l-4 border-rsbc-red">
+    已複製地址到剪貼簿！
+  </div>
+
+  <!-- ==================== 核心 JavaScript (WebGL Shader + GSAP 一鏡到底 + 互動邏輯) ==================== -->
+  <script>
+    /**
+     * 1. 第一屏 WebGL 閃亮流光與游標動態漣漪 (Three.js + Custom GLSL Fragment Shader)
+     */
+    function initWebGLHero() {
+      const canvas = document.getElementById('webgl-hero-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      // 自訂 GLSL 着色器：深黑底色 + 磚紅與奶油金流光閃爍 + 游標互動波紋漣漪
+      const uniforms = {
+        u_time: { value: 0.0 },
+        u_resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        u_mouse: { value: new THREE.Vector2(0.5, 0.5) },
+        u_mouseVelocity: { value: 0.0 },
+        u_rippleOrigin: { value: new THREE.Vector2(0.5, 0.5) },
+        u_rippleTime: { value: 10.0 }
+      };
+
+      const vertexShader = `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position, 1.0);
+        }
+      `;
+
+      const fragmentShader = `
+        precision highp float;
+        varying vec2 vUv;
+        uniform float u_time;
+        uniform vec2 u_resolution;
+        uniform vec2 u_mouse;
+        uniform float u_mouseVelocity;
+        uniform vec2 u_rippleOrigin;
+        uniform float u_rippleTime;
+
+        // 偽隨機雜訊函數 (產生閃亮星芒微粒)
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        void main() {
+          vec2 aspect = vec2(u_resolution.x / u_resolution.y, 1.0);
+          vec2 uv = vUv;
+          vec2 p = (uv - 0.5) * aspect;
+          vec2 mousePos = (u_mouse - 0.5) * aspect;
+
+          // 1. 游標連續跟隨漣漪扭曲
+          float distToMouse = length(p - mousePos);
+          float hoverWave = sin(distToMouse * 28.0 - u_time * 6.0) * exp(-distToMouse * 4.5) * (0.015 + u_mouseVelocity * 0.025);
+
+          // 2. 點擊/快速滑動擴散大漣漪
+          vec2 clickPos = (u_rippleOrigin - 0.5) * aspect;
+          float distToClick = length(p - clickPos);
+          float ringRadius = u_rippleTime * 0.85;
+          float clickWave = sin((distToClick - ringRadius) * 35.0) * exp(-abs(distToClick - ringRadius) * 10.0) * exp(-u_rippleTime * 1.4) * 0.035;
+
+          vec2 distortedUv = uv + normalize(p - mousePos + 0.0001) * (hoverWave + clickWave);
+
+          // 3. 品牌深黑底色 (#0B0B0D)
+          vec3 colBlack = vec3(0.043, 0.043, 0.051);
+          // 品牌熱血磚紅 (#C82828)
+          vec3 colRed = vec3(0.784, 0.157, 0.157);
+          // 品牌奶油米白 (#F3EBD8)
+          vec3 colCream = vec3(0.953, 0.922, 0.847);
+
+          // 4. 絲綢流光波紋
+          float wave1 = sin(distortedUv.x * 5.0 + u_time * 0.7 + noise(distortedUv * 3.0) * 2.5);
+          float wave2 = cos(distortedUv.y * 6.0 - u_time * 0.5 + wave1);
+          float silk = smoothstep(0.2, 0.95, wave1 * wave2);
+
+          // 5. 閃亮星塵粒子 (Shimmer Sparkles)
+          vec2 grid = distortedUv * vec2(55.0 * aspect.x, 55.0);
+          vec2 gridId = floor(grid);
+          vec2 gridUv = fract(grid) - 0.5;
+          float rnd = hash(gridId);
+          float sparklePhase = sin(u_time * (2.5 + rnd * 4.0) + rnd * 6.2831);
+          float sparkle = smoothstep(0.88, 1.0, sparklePhase) * smoothstep(0.35, 0.0, length(gridUv)) * step(0.82, rnd);
+
+          // 6. 游標聚光光暈
+          float mouseGlow = exp(-distToMouse * 3.2) * 0.42;
+
+          vec3 color = colBlack;
+          color += colRed * silk * 0.28;
+          color += colRed * mouseGlow;
+          color += colCream * sparkle * 0.95;
+          color += colCream * abs(hoverWave + clickWave) * 14.0;
+
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      const material = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader,
+        fragmentShader
+      });
+
+      const geometry = new THREE.PlaneGeometry(2, 2);
+      const mesh = new THREE.Mesh(geometry, material);
+      scene.add(mesh);
+
+      // 響應式畫布尺寸調整
+      function onResize() {
+        const width = canvas.parentElement.clientWidth || window.innerWidth;
+        const height = canvas.parentElement.clientHeight || window.innerHeight;
+        renderer.setSize(width, height, false);
+        uniforms.u_resolution.value.set(width, height);
+      }
+      window.addEventListener('resize', onResize);
+      onResize();
+
+      // 滑鼠與觸控互動 (產生漣漪)
+      let targetMouse = new THREE.Vector2(0.5, 0.5);
+      let lastMouse = new THREE.Vector2(0.5, 0.5);
+
+      function updatePointer(clientX, clientY, triggerBurst = false) {
+        const rect = canvas.getBoundingClientRect();
+        const nx = (clientX - rect.left) / rect.width;
+        const ny = 1.0 - (clientY - rect.top) / rect.height;
+        targetMouse.set(nx, ny);
+        if (triggerBurst) {
+          uniforms.u_rippleOrigin.value.set(nx, ny);
+          uniforms.u_rippleTime.value = 0.0;
+        }
+      }
+
+      const heroSection = document.getElementById('hero');
+      heroSection.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY, false));
+      heroSection.addEventListener('mousedown', (e) => updatePointer(e.clientX, e.clientY, true));
+      heroSection.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          updatePointer(e.touches[0].clientX, e.touches[0].clientY, false);
+        }
+      }, { passive: true });
+      heroSection.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          updatePointer(e.touches[0].clientX, e.touches[0].clientY, true);
+        }
+      }, { passive: true });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+        uniforms.u_time.value += dt;
+        uniforms.u_rippleTime.value += dt;
+
+        // 平滑游標跟隨並計算移動速度
+        uniforms.u_mouse.value.lerp(targetMouse, 0.12);
+        const vel = uniforms.u_mouse.value.distanceTo(lastMouse) * 18.0;
+        uniforms.u_mouseVelocity.value = THREE.MathUtils.lerp(uniforms.u_mouseVelocity.value, Math.min(vel, 1.5), 0.15);
+        lastMouse.copy(uniforms.u_mouse.value);
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    /**
+     * 2. GSAP + ScrollTrigger 一鏡到底捲動動畫 (校園 -> 走廊 -> 羽球場)
+     */
+    function initOneTakeScroll() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: '#one-take-journey',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1.1,
+          onUpdate: (self) => {
+            const p = self.progress;
+            const bar = document.getElementById('journey-progress-bar');
+            if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+
+            // 更新階段文字亮起狀態
+            const l1 = document.getElementById('stage-label-1');
+            const l2 = document.getElementById('stage-label-2');
+            const l3 = document.getElementById('stage-label-3');
+            if (l1 && l2 && l3) {
+              l1.classList.toggle('text-rsbc-red', p < 0.35);
+              l2.classList.toggle('text-rsbc-red', p >= 0.35 && p < 0.72);
+              l3.classList.toggle('text-rsbc-red', p >= 0.72);
+            }
+          }
+        }
+      });
+
+      // 階段一：穿過瑞祥校門大道 (放大並淡出)
+      tl.to('#scene-campus', {
+        scale: 2.6,
+        opacity: 0,
+        duration: 1.2,
+        ease: 'power2.inOut'
+      }, 0);
+
+      // 階段二：紅磚光影走廊迎面而來，再推鏡穿越
+      tl.fromTo('#scene-corridor',
+        { scale: 0.45, opacity: 0 },
+        { scale: 1.0, opacity: 1, duration: 0.8, ease: 'power2.out' },
+        0.5
+      );
+      tl.to('#scene-corridor', {
+        scale: 2.8,
+        opacity: 0,
+        duration: 1.0,
+        ease: 'power2.in'
+      }, 1.4);
+
+      // 階段三：抵達瑞祥活動中心標準羽球場，場地白線動態繪製
+      tl.fromTo('#scene-court',
+        { scale: 0.7, opacity: 0 },
+        { scale: 1.0, opacity: 1, duration: 1.0, ease: 'power2.out' },
+        2.0
+      );
+      tl.to('.court-line', {
+        strokeDashoffset: 0,
+        duration: 1.1,
+        stagger: 0.06,
+        ease: 'power1.inOut'
+      }, 2.2);
+    }
+
+    /**
+     * 3. 開團時間篩選互動
+     */
+    function filterSchedule(type) {
+      const tabs = document.querySelectorAll('.schedule-tab');
+      tabs.forEach(tab => {
+        const isMatch = tab.dataset.filter === type;
+        tab.classList.toggle('bg-rsbc-red', isMatch);
+        tab.classList.toggle('text-rsbc-cream', isMatch);
+        tab.classList.toggle('text-rsbc-creamMuted', !isMatch);
+      });
+
+      const cards = document.querySelectorAll('.schedule-card');
+      cards.forEach(card => {
+        if (type === 'all' || card.dataset.type === type) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    /**
+     * 4. 社團參加 Modal 與電子社員證生成
+     */
+    function openJoinModal(presetSession) {
+      const modal = document.getElementById('join-modal');
+      if (presetSession) {
+        document.getElementById('member-session').value = presetSession;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJoinModal() {
+      const modal = document.getElementById('join-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetJoinModal() {
+      document.getElementById('join-form-view').classList.remove('hidden');
+      document.getElementById('join-card-view').classList.add('hidden');
+    }
+
+    function handleJoinSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('member-name').value.trim() || '瑞祥新社員';
+      const role = document.getElementById('member-role').value;
+      const level = document.getElementById('member-level').value;
+      const session = document.getElementById('member-session').value.trim() || '週二 17:30 社課練習';
+
+      const randomNo = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('card-id-no').textContent = `#RSBC-${randomNo}`;
+      document.getElementById('card-display-name').textContent = name;
+      document.getElementById('card-display-role').textContent = role;
+      document.getElementById('card-display-level').textContent = level;
+      document.getElementById('card-display-session').textContent = session;
+
+      document.getElementById('join-form-view').classList.add('hidden');
+      document.getElementById('join-card-view').classList.remove('hidden');
+    }
+
+    /**
+     * 5. 照片燈箱預覽與一鍵複製地址 (不使用 alert)
+     */
+    function openLightbox(title, desc) {
+      document.getElementById('lightbox-title').textContent = title;
+      document.getElementById('lightbox-desc').textContent = desc;
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast-box');
+      toast.textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function copyClubAddress() {
+      const address = '806 高雄市前鎮區班超路 63 號 (高雄市立瑞祥高級中學 活動中心羽球場)';
+      const tempInput = document.createElement('textarea');
+      tempInput.value = address;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('copy-btn-label').textContent = '已複製地址！';
+        showToast('✓ 已複製：高雄市前鎮區班超路 63 號');
+        setTimeout(() => {
+          document.getElementById('copy-btn-label').textContent = '一鍵複製場館地址';
+        }, 2500);
+      } catch (err) {
+        showToast('請手動選取地址複製：高雄市前鎮區班超路 63 號');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // 頁面載入完成後啟動動畫
+    window.onload = function () {
+      initWebGLHero();
+      initOneTakeScroll();
+    };
+  </script>
+</body>
+</html>
